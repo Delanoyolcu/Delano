@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Turizm Acentesi - Yolcu Yönetimi</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #1a56db;
+      --primary-dark: #1e429f;
+      --primary-light: #e8f0fe;
+      --danger: #e02424;
+      --danger-light: #fde8e8;
+      --success: #057a55;
+      --success-light: #def7ec;
+      --warning: #c27803;
+      --warning-light: #fdf6b2;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --white: #ffffff;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-800);
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--white);
+      padding: 0 24px;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 0 var(--gray-200), var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header .logo {
+      display: flex;
+      align-items: center;
+    }
+    header .logo img { height: 42px; width: auto; object-fit: contain; }
+    header .header-actions { display: flex; gap: 10px; align-items: center; }
+    .passenger-count-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* LAYOUT */
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    /* TOOLBAR */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 16px 10px 40px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      background: var(--white);
+      font-size: 14px;
+      color: var(--gray-800);
+      box-shadow: var(--shadow);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    .search-box .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gray-400);
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: var(--white); box-shadow: var(--shadow); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: var(--white); }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
+    .btn-ghost:hover { background: var(--gray-100); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-icon { padding: 8px; border-radius: var(--radius); background: transparent; border: none; cursor: pointer; color: var(--gray-500); transition: all 0.15s; }
+    .btn-icon:hover { background: var(--gray-100); color: var(--gray-800); }
+    .btn-icon.danger:hover { background: var(--danger-light); color: var(--danger); }
+
+    /* PASSENGER TABLE */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h2 { font-size: 15px; font-weight: 600; color: var(--gray-800); }
+
+    .table-wrapper { overflow-x: auto; min-width: 0; }
+    .table-wrapper table { width: 100%; min-width: 1150px; border-collapse: collapse; font-size: 14px; }
+    .table-wrapper thead th:nth-child(1), .table-wrapper tbody td:nth-child(1) { width: 40px; min-width: 40px; box-sizing: border-box; }
+    .table-wrapper thead th:nth-child(2), .table-wrapper tbody td:nth-child(2) { min-width: 95px; }
+    .table-wrapper thead th:nth-child(3), .table-wrapper tbody td:nth-child(3) { min-width: 100px; }
+    .table-wrapper thead th:nth-child(4), .table-wrapper tbody td:nth-child(4) { min-width: 72px; }
+    .table-wrapper thead th:nth-child(5), .table-wrapper tbody td:nth-child(5) { min-width: 105px; }
+    .table-wrapper thead th:nth-child(6), .table-wrapper tbody td:nth-child(6) { min-width: 100px; }
+    .table-wrapper thead th:nth-child(7), .table-wrapper tbody td:nth-child(7) { min-width: 115px; }
+    .table-wrapper thead th:nth-child(8), .table-wrapper tbody td:nth-child(8) { min-width: 100px; }
+    .table-wrapper thead th:nth-child(9), .table-wrapper tbody td:nth-child(9) { min-width: 100px; }
+    .table-wrapper thead th:nth-child(10), .table-wrapper tbody td:nth-child(10) { min-width: 105px; }
+    .table-wrapper thead th:nth-child(11), .table-wrapper tbody td:nth-child(11) { min-width: 95px; }
+    .table-wrapper thead th:nth-child(12), .table-wrapper tbody td:nth-child(12) { min-width: 100px; }
+    thead th {
+      background: var(--gray-50);
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--gray-100); transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--gray-50); }
+    tbody td { padding: 12px 14px; color: var(--gray-700); }
+    .td-name { font-weight: 600; color: var(--gray-900); }
+    .td-mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; letter-spacing: 0.5px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-valid { background: var(--success-light); color: var(--success); }
+    .badge-expiring { background: var(--warning-light); color: var(--warning); }
+    .badge-expired { background: var(--danger-light); color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--gray-400);
+    }
+    .empty-state svg { margin-bottom: 12px; opacity: 0.4; }
+    .empty-state p { font-size: 15px; }
+    .empty-state span { font-size: 13px; }
+
+    .actions-cell { display: flex; gap: 4px; }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: translateY(10px);
+      transition: transform 0.2s;
+    }
+    .modal-overlay.active .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--white);
+      z-index: 1;
+    }
+    .modal-header h3 { font-size: 17px; font-weight: 700; color: var(--gray-900); }
+    .modal-body { padding: 20px 24px; }
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      position: sticky;
+      bottom: 0;
+      background: var(--white);
+    }
+
+    /* FORM */
+    .form-section { margin-bottom: 20px; }
+    .form-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+    label .required { color: var(--danger); margin-left: 2px; }
+    input, select, textarea {
+      padding: 9px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: var(--gray-800);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+    }
+    input.error { border-color: var(--danger); }
+    .error-msg { font-size: 12px; color: var(--danger); }
+    textarea { resize: vertical; min-height: 70px; }
+
+    /* DETAIL MODAL */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .detail-item label { font-size: 11px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 3px; }
+    .detail-item .value { font-size: 14px; color: var(--gray-800); font-weight: 500; }
+    .detail-item .value.mono { font-family: 'SF Mono', 'Fira Code', monospace; letter-spacing: 0.5px; }
+    .detail-section { margin-bottom: 20px; }
+    .detail-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+
+    /* CONFIRM DIALOG */
+    .confirm-modal { max-width: 400px; }
+    .confirm-body { padding: 24px; text-align: center; }
+    .confirm-body .icon { font-size: 40px; margin-bottom: 12px; }
+    .confirm-body h4 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+    .confirm-body p { font-size: 14px; color: var(--gray-500); }
+
+    /* TOAST */
+    .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--gray-900);
+      color: var(--white);
+      padding: 12px 18px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      box-shadow: var(--shadow-lg);
+      animation: slideIn 0.2s ease;
+      max-width: 320px;
+    }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    .toast.info { background: var(--primary); }
+    @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* RESPONSIVE */
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid.cols-3 { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .toolbar { flex-direction: column; }
+      .search-box { width: 100%; }
+    }
+
+    /* PASSENGER CARD */
+    .passenger-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      cursor: pointer;
+      transition: box-shadow 0.15s, transform 0.15s;
+      border: 2px solid transparent;
+    }
+    .passenger-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+    .passenger-card.selected { border-color: var(--primary); background: var(--primary-light); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="logo.png" alt="Delano DMC & Travel Management" />
+  </div>
+  <div class="header-actions">
+    <span class="passenger-count-badge" id="headerCount">0 yolcu</span>
+    <div id="currentUserBadge" style="display:none;flex-direction:column;align-items:flex-end;gap:2px;">
+      <span style="font-size:13px;font-weight:600;color:var(--gray-700);display:flex;align-items:center;gap:5px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span id="currentUserName"></span>
+      </span>
+      <button id="changePassBtn" class="btn btn-ghost" style="display:none;padding:2px 8px;font-size:11px;height:auto;color:var(--gray-500);border-color:transparent;" onclick="openChangePassModal()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Şifre Değiştir
+      </button>
+    </div>
+    <button id="usersBtn" class="btn btn-ghost btn-sm" style="display:none" onclick="openUsersModal()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Kullanıcılar
+    </button>
+    <button id="logBtn" class="btn btn-ghost btn-sm" style="display:none" onclick="openLogModal()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Geçmiş
+    </button>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn" style="display:none" onclick="logout()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Çıkış
+    </button>
+  </div>
+</header>
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay" style="position:fixed;inset:0;background:linear-gradient(135deg,#1e429f 0%,#1a56db 100%);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:white;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.3);width:100%;max-width:380px;padding:36px 32px;">
+    <div style="text-align:center;margin-bottom:28px;">
+      <img src="logo.png" alt="Delano" style="height:48px;margin-bottom:16px;" />
+      <p style="font-size:13px;color:var(--gray-500);">Yolcu Yönetim Sistemi</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-group">
+        <label>Kullanıcı Adı</label>
+        <input type="text" id="loginUser" placeholder="Kullanıcı adı" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()" />
+      </div>
+      <div class="form-group">
+        <label>Şifre</label>
+        <input type="password" id="loginPass" placeholder="Şifre" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" />
+      </div>
+      <div id="loginError" style="font-size:13px;color:var(--danger);text-align:center;min-height:18px;"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;" onclick="doLogin()">Giriş Yap</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" style="display:none;margin-bottom:20px;">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;" id="statsGrid"></div>
+    <div id="alertPanel"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Ad, soyad, TC, pasaport ile ara..." />
+    </div>
+    <select id="firmaFilter" class="btn btn-ghost" style="cursor:pointer;">
+      <option value="">Tüm Firmalar</option>
+    </select>
+    <select id="passFilter" class="btn btn-ghost" style="cursor:pointer;" onchange="refresh(document.getElementById('searchInput').value)">
+      <option value="">Tüm Pasaportlar</option>
+      <option value="expiring">Yakında Doluyor</option>
+      <option value="expired">Süresi Dolmuş</option>
+      <option value="valid">Geçerli</option>
+    </select>
+    <button class="btn btn-ghost" id="viewToggleBtn" onclick="toggleView()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg> Kart
+    </button>
+    <button class="btn btn-ghost" onclick="downloadBackup()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Yedek Al
+    </button>
+    <button class="btn btn-ghost" id="exportBtn" onclick="exportXlsx()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Excel'e Aktar
+    </button>
+    <button class="btn btn-ghost" onclick="printFirmaReport()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Rapor Yazdır
+    </button>
+    <button class="btn btn-ghost" onclick="document.getElementById('importFileInput').click()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Excel'den Aktar
+    </button>
+    <input type="file" id="importFileInput" accept=".xlsx,.xls,.json" style="display:none" onchange="importFile(this)" />
+    <button class="btn btn-primary" onclick="openAddModal()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Yolcu Ekle
+    </button>
+  </div>
+
+  <div class="card" id="tableCard">
+    <div class="card-header">
+      <h2 id="tableTitle">Tüm Yolcular</h2>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead id="passengerThead">
+          <tr>
+            <th>Ad</th>
+            <th>Soyad</th>
+            <th>Firma</th>
+            <th>TC Kimlik No</th>
+            <th>Pasaport No</th>
+            <th>Pasaport Geçerlilik</th>
+            <th>Telefon</th>
+            <th>Mil Kartı</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="passengerTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CARD VIEW -->
+  <div id="cardContainer" style="display:none;margin-top:16px;">
+    <div id="cardGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;"></div>
+  </div>
+</div>
+
+<!-- BULK ACTION BAR -->
+<div id="bulkBar" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gray-900);color:white;padding:12px 20px;border-radius:var(--radius);box-shadow:var(--shadow-lg);align-items:center;gap:12px;z-index:150;">
+  <span id="bulkCount">0 yolcu seçildi</span>
+  <input type="text" id="bulkFirmaInput" placeholder="Firma ata..." style="padding:6px 10px;border-radius:var(--radius);border:none;font-size:13px;width:160px;" />
+  <button class="btn btn-primary btn-sm" onclick="bulkAssignFirma()">Firma Ata</button>
+  <button class="btn btn-danger btn-sm" onclick="bulkDelete()">Seçilileri Sil</button>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="formModalTitle">Yeni Yolcu Ekle</h3>
+      <button class="btn-icon" onclick="closeFormModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="passengerForm" novalidate>
+        <div class="form-section">
+          <div class="form-section-title">Kişisel Bilgiler</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Ad <span class="required">*</span></label>
+              <input type="text" id="f_ad" placeholder="Ad" />
+              <span class="error-msg" id="e_ad"></span>
+            </div>
+            <div class="form-group">
+              <label>Soyad <span class="required">*</span></label>
+              <input type="text" id="f_soyad" placeholder="Soyad" />
+              <span class="error-msg" id="e_soyad"></span>
+            </div>
+            <div class="form-group">
+              <label>Cinsiyet</label>
+              <select id="f_cinsiyet">
+                <option value="">Belirtilmedi</option>
+                <option value="erkek">Erkek</option>
+                <option value="kadin">Kadın</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Doğum Tarihi <span class="required">*</span></label>
+              <input type="date" id="f_dogumTarihi" />
+              <span class="error-msg" id="e_dogumTarihi"></span>
+            </div>
+            <div class="form-group">
+              <label>TC Kimlik No</label>
+              <input type="text" id="f_tcKimlik" placeholder="11 haneli TC kimlik no" maxlength="11" />
+              <span class="error-msg" id="e_tcKimlik"></span>
+            </div>
+            <div class="form-group full">
+              <label>Firma</label>
+              <input type="text" id="f_firma" placeholder="Şirket / Firma adı" list="firma-list" />
+              <datalist id="firma-list"></datalist>
+            </div>
+            <div class="form-group full">
+              <label>Profil Fotoğrafı / Pasaport Görseli</label>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <img id="f_photoPreview" src="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--gray-200);display:none;" />
+                <div style="display:flex;gap:8px;flex-direction:column;">
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('f_photoInput').click()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    Görsel Seç
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="f_photoRemoveBtn" style="display:none;color:var(--danger)" onclick="removePhoto()">Görseli Kaldır</button>
+                </div>
+                <input type="file" id="f_photoInput" accept="image/*,.pdf" style="display:none" onchange="handlePhotoSelect(this)" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">İletişim Bilgileri</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Telefon</label>
+              <input type="tel" id="f_telefon" placeholder="+90 5xx xxx xx xx" />
+            </div>
+            <div class="form-group">
+              <label>E-posta</label>
+              <input type="email" id="f_eposta" placeholder="ornek@mail.com" />
+              <span class="error-msg" id="e_eposta"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Pasaportlar (birden fazla olabilir)
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addPasaportRow()" style="font-size:12px;padding:3px 10px;">+ Pasaport Ekle</button>
+          </div>
+          <div id="pasaportlarContainer"></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Vize Detayları (ülke, numara, bitiş — ABD, İngiltere, Schengen ayrı ayrı)
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addVizeRow()" style="font-size:12px;padding:3px 10px;">+ Vize Ekle</button>
+          </div>
+          <div id="vizeDetaylarContainer"></div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Havayolu Mil Kartları
+            <button type="button" class="btn btn-ghost btn-sm" onclick="addMilKartRow()" style="font-size:12px;padding:3px 10px;">+ Kart Ekle</button>
+          </div>
+          <div id="milKartlarContainer"></div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeFormModal()">İptal</button>
+      <button class="btn btn-primary" onclick="savePassenger()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Kaydet
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="detailName"></h3>
+      <button class="btn-icon" onclick="closeDetailModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeDetailModal()">Kapat</button>
+      <button class="btn btn-ghost" id="detailPrintBtn" onclick="printPassenger()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Yazdır
+      </button>
+      <button class="btn btn-primary" id="detailEditBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Düzenle
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal confirm-modal">
+    <div class="confirm-body">
+      <div class="icon">🗑️</div>
+      <h4>Yolcuyu Sil</h4>
+      <p id="confirmText"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeConfirm()">İptal</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Evet, Sil</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="logModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>Değişiklik Geçmişi</h3>
+      <button class="btn-icon" onclick="document.getElementById('logModal').classList.remove('active')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="logBody" style="max-height:400px;overflow-y:auto;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" onclick="clearLog()">Geçmişi Temizle</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('logModal').classList.remove('active')">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<!-- USERS MODAL -->
+<div class="modal-overlay" id="usersModal">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <h3>Kullanıcı Yönetimi</h3>
+      <button class="btn-icon" onclick="closeUsersModal()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="usersList" style="margin-bottom:20px;"></div>
+      <div style="border-top:1px solid var(--gray-200);padding-top:16px;">
+        <div class="form-section-title">Yeni Kullanıcı Ekle</div>
+        <div class="form-grid" style="margin-top:10px;">
+          <div class="form-group">
+            <label>Kullanıcı Adı</label>
+            <input type="text" id="nu_username" placeholder="kullanici_adi" />
+          </div>
+          <div class="form-group">
+            <label>Şifre</label>
+            <input type="password" id="nu_password" placeholder="Şifre" />
+          </div>
+          <div class="form-group">
+            <label>Rol</label>
+            <select id="nu_role">
+              <option value="user">Kullanıcı (Görüntüle + Ekle)</option>
+              <option value="admin">Admin (Tam Erişim)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Ad Soyad</label>
+            <input type="text" id="nu_displayname" placeholder="Ad Soyad" />
+          </div>
+        </div>
+        <div id="newUserError" style="font-size:13px;color:var(--danger);margin:6px 0;min-height:16px;"></div>
+        <button class="btn btn-primary btn-sm" onclick="addUser()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Kullanıcı Ekle
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeUsersModal()">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="havayoluList">
+  <option value="Turkish Airlines">
+  <option value="Pegasus">
+  <option value="SunExpress">
+  <option value="AnadoluJet">
+  <option value="Lufthansa">
+  <option value="British Airways">
+  <option value="Air France">
+  <option value="KLM">
+  <option value="Emirates">
+  <option value="Qatar Airways">
+  <option value="Flydubai">
+  <option value="Wizz Air">
+  <option value="EasyJet">
+  <option value="Ryanair">
+</datalist>
+
+<datalist id="vizeUlkeList">
+  <option value="ABD / Amerika">
+  <option value="İngiltere / UK">
+  <option value="Schengen">
+  <option value="Kanada">
+  <option value="Avustralya">
+  <option value="Rusya">
+  <option value="Çin">
+  <option value="Hindistan">
+  <option value="Japonya">
+  <option value="Suudi Arabistan">
+  <option value="BAE">
+  <option value="Mısır">
+</datalist>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="modal-overlay" id="changePassModal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h3>Şifre Değiştir</h3>
+      <button class="btn-icon" onclick="document.getElementById('changePassModal').classList.remove('active')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="form-group">
+          <label>Mevcut Şifre</label>
+          <input type="password" id="cp_current" placeholder="Mevcut şifre" />
+        </div>
+        <div class="form-group">
+          <label>Yeni Şifre</label>
+          <input type="password" id="cp_new" placeholder="En az 8 karakter" />
+        </div>
+        <div class="form-group">
+          <label>Yeni Şifre (Tekrar)</label>
+          <input type="password" id="cp_confirm" placeholder="Şifreyi tekrarlayın" />
+        </div>
+        <div id="cp_error" style="font-size:13px;color:var(--danger);min-height:16px;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('changePassModal').classList.remove('active')">İptal</button>
+      <button class="btn btn-primary" onclick="doChangePass()">Şifreyi Değiştir</button>
+    </div>
+  </div>
+</div>
+
+<script src="xlsx.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

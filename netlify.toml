@@ -1,0 +1,17 @@
+[build]
+  publish = "."
+  command = "npm install"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["netlify/functions/**"]
+
+[[redirects]]
+  from = "/api/data"
+  to = "/.netlify/functions/api-data"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

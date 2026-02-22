@@ -1,0 +1,15 @@
+{
+  "name": "turizm-acente",
+  "version": "1.0.0",
+  "description": "Yolcu yönetim sistemi - veriler sunucuda saklanır, tüm cihazlar aynı veriyi görür",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^4.0.0"
+  }
+}
